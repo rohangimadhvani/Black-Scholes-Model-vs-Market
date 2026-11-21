@@ -649,7 +649,3 @@ st.markdown(
     'Created by Rohangi Madhvani</a>',
     unsafe_allow_html=True,
 )
-st.caption(
-    "Inspired by "
-    "[Prudhvi Reddy Muppala's Black-Scholes app](https://github.com/prudhvi-reddy-m/BlackScholes)."
-)
