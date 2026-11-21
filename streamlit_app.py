@@ -286,31 +286,33 @@ GREEKS = {
 
 GREEK_NOTES = {
     "Delta": (
-        "Delta runs from 0 to 1 for a call and from -1 to 0 for a put. Far from the strike "
-        "it barely reacts, and deep in the money the option moves almost one-for-one with "
-        "the asset (in the opposite direction for a put). The steep middle stretch is where "
-        "gamma is large."
+        "Delta measures how closely the option follows the asset. Deep out of the money it is "
+        "near 0, and deep in the money it is near 1 for a call and near -1 for a put. The steep "
+        "stretch in the middle is where gamma is large."
     ),
     "Gamma": (
-        "Gamma is the slope of delta. It is a hump that fades to nearly zero far from the "
-        "strike. It peaks around the strike (somewhat below it when a lot of time remains) "
-        "and gets taller and narrower as expiry approaches. Calls and puts share one gamma."
+        "Gamma is the slope of delta: how quickly the option's behavior changes as the asset "
+        "moves. It is a hump that fades to nearly zero far from the strike. The peak sits below "
+        "the strike, further below the more time is left and the higher the volatility, and it "
+        "moves toward the strike, getting taller and narrower, as expiry approaches. Calls and "
+        "puts share one gamma."
     ),
     "Vega": (
-        "Vega is largest for options close to the strike, where extra volatility changes the "
-        "odds the most, and it fades for options far in or out of the money. "
-        "Calls and puts share one vega."
+        "Vega is how much the price changes if volatility rises one percentage point. It is "
+        "positive for both calls and puts, largest for options near the strike, and it tends to "
+        "grow with time to expiry. Calls and puts share one vega."
     ),
-        "Theta": (
-        "Theta is time decay. With positive interest rates, a call's theta is always negative, "
-        "and it is most negative around the strike. With positive rates, a deep in-the-money "
-        "put can have positive theta, because the strike it would receive is worth more as "
-        "expiry gets closer. With zero or negative rates, these patterns can change."
+    "Theta": (
+        "Theta is time decay: the value an option loses as a day passes. With positive interest "
+        "rates, a call's theta is always negative, and it is most negative at or above the "
+        "strike (further above when a lot of time is left or volatility is high). With positive "
+        "rates, a deep in-the-money put can have positive theta. With zero or negative rates, "
+        "these patterns can change."
     ),
     "Rho": (
-        "Calls have positive rho and puts negative rho. The effect grows as a call gets deeper "
-        "in the money, and it tends to be bigger with more time to expiry, since more "
-        "interest accrues."
+        "Rho is how much the price changes if interest rates rise one percentage point. Calls "
+        "have positive rho and puts negative rho, and the effect tends to be larger with more "
+        "time to expiry."
     ),
 }
 
