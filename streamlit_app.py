@@ -169,9 +169,18 @@ def plot_heatmap(prices, spot_range, vol_range):
     ax.collections[0].colorbar.ax.tick_params(labelsize=FONT_TICK)
     return fig
 
+def pin_legend_below(ax):
+    """Put the legend in a fixed spot under the chart, so it never covers data or jumps around."""
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False,
+              labelcolor=TEXT, fontsize=FONT_TICK)
 
-def plot_payoff(option_type, bs_model, show_profit):
-    """Draw the value (or profit/loss) of one option at expiry and today, versus the asset price."""
+
+def payoff_curves(option_type, bs_model):
+    """Value of one option at expiry and today, across a range of asset prices.
+
+    Returns (prices, at_expiry, today, premium, breakeven). The price range depends only on
+    the asset price and strike, so the call and put charts always share the same x-axis.
+    """
     strike = bs_model.strike
     spot = bs_model.current_price
     prices = np.linspace(min(spot, strike) * 0.5, max(spot, strike) * 1.5, 300)
@@ -187,21 +196,32 @@ def plot_payoff(option_type, bs_model, show_profit):
 
     if option_type == "call":
         at_expiry = np.maximum(prices - strike, 0)
-        today = curve.call_price
-        premium = bs_model.call_price
-        breakeven = strike + premium
-    else:
-        at_expiry = np.maximum(strike - prices, 0)
-        today = curve.put_price
-        premium = bs_model.put_price
-        breakeven = strike - premium
+        return prices, at_expiry, curve.call_price, bs_model.call_price, strike + bs_model.call_price
+    at_expiry = np.maximum(strike - prices, 0)
+    return prices, at_expiry, curve.put_price, bs_model.put_price, strike - bs_model.put_price
 
-    # Fix the y-axis so it never moves when the profit / loss toggle changes.
-    # The lowest possible point is -premium (the most you can lose); the highest is
-    # the top of the "value" curves.
-    y_low = -premium
-    y_high = max(at_expiry.max(), today.max())
-    padding = 0.06 * (y_high - y_low)
+
+def payoff_y_limits(bs_model):
+    """One y-axis range shared by the call and put charts.
+
+    It is the same whether or not profit / loss is shown: the lowest point is minus the larger
+    price paid (the most a buyer can lose) and the highest is the top of the value curves.
+    """
+    lows, highs = [], []
+    for option_type in ("call", "put"):
+        _, at_expiry, today, premium, _ = payoff_curves(option_type, bs_model)
+        lows.append(-premium)
+        highs.append(max(at_expiry.max(), today.max()))
+    low, high = min(lows), max(highs)
+    padding = 0.06 * (high - low)
+    return low - padding, high + padding
+
+
+def plot_payoff(option_type, bs_model, show_profit, y_limits):
+    """Draw the value (or profit/loss) of one option at expiry and today, versus the asset price."""
+    prices, at_expiry, today, premium, breakeven = payoff_curves(option_type, bs_model)
+    strike = bs_model.strike
+    spot = bs_model.current_price
 
     if show_profit:
         at_expiry = at_expiry - premium
@@ -210,13 +230,12 @@ def plot_payoff(option_type, bs_model, show_profit):
     fig, ax = plt.subplots(figsize=FIG_SIZE)
     fig.patch.set_facecolor(PAGE_BG)
     ax.set_facecolor(PAGE_BG)
-    ax.set_ylim(y_low - padding, y_high + padding)
+    ax.set_ylim(*y_limits)
 
     ax.axhline(0, color=MUTED, linewidth=0.8)
     if show_profit:
         ax.fill_between(prices, at_expiry, 0, where=at_expiry >= 0, color=GREEN, alpha=0.18)
         ax.fill_between(prices, at_expiry, 0, where=at_expiry < 0, color=ORANGE, alpha=0.18)
-
 
     ax.plot(prices, at_expiry, color=BLUE, linewidth=2.5, label="At expiry")
     ax.plot(prices, today, color=TEXT, linewidth=1.8, linestyle="--", label="Today (includes time value)")
@@ -246,7 +265,7 @@ def plot_payoff(option_type, bs_model, show_profit):
     for side in ("left", "bottom"):
         ax.spines[side].set_color(MUTED)
     ax.grid(True, color=MUTED, alpha=0.15)
-    ax.legend(facecolor=PAGE_BG, edgecolor=MUTED, labelcolor=TEXT, fontsize=FONT_TICK)
+    pin_legend_below(ax)
     return fig
 
 VIOLET = "#C792EA"
@@ -341,7 +360,7 @@ def plot_greek(greek, bs_model):
     for side in ("left", "bottom"):
         ax.spines[side].set_color(MUTED)
     ax.grid(True, color=MUTED, alpha=0.15)
-    ax.legend(facecolor=PAGE_BG, edgecolor=MUTED, labelcolor=TEXT, fontsize=FONT_TICK)
+    pin_legend_below(ax)
     return fig
 
 def plot_pnl_heatmap(option_type, bs_model, price_paid):
@@ -479,15 +498,16 @@ tab_payoff, tab_heatmaps, tab_greeks = st.tabs(["Payoff", "Heatmaps", "Greeks"])
 with tab_payoff:
     show_profit = st.toggle("Show profit / loss (subtracts the price you paid today)")
 
+    y_limits = payoff_y_limits(bs_model)
     left_col, right_col = st.columns(2)
     with left_col:
         st.subheader("Call option")
-        fig_call_payoff = plot_payoff("call", bs_model, show_profit)
+        fig_call_payoff = plot_payoff("call", bs_model, show_profit, y_limits)
         st.pyplot(fig_call_payoff)
         plt.close(fig_call_payoff)
     with right_col:
         st.subheader("Put option")
-        fig_put_payoff = plot_payoff("put", bs_model, show_profit)
+        fig_put_payoff = plot_payoff("put", bs_model, show_profit, y_limits)
         st.pyplot(fig_put_payoff)
         plt.close(fig_put_payoff)
 
