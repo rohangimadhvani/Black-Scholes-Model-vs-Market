@@ -1,5 +1,7 @@
 """Options Lab: a Streamlit dashboard for Black-Scholes prices, Greeks and heatmaps."""
 
+from datetime import date, datetime
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -7,8 +9,9 @@ import seaborn as sns
 import streamlit as st
 from matplotlib.colors import LinearSegmentedColormap
 
-from analysis import pnl_grid
+from analysis import flat_vol_price_errors, pnl_grid, smile_from_chain
 from blackscholes import BlackScholes
+from market_data import fetch_chain, list_expiries
 
 
 # ---------- Page setup ----------
@@ -153,6 +156,8 @@ BLUE = "#4C9AFF"
 def plot_heatmap(prices, spot_range, vol_range):
     """Draw one heatmap of option prices (rows = volatility, columns = spot price)."""
     fig, ax = plt.subplots(figsize=FIG_SIZE)
+    fig.patch.set_facecolor(PAGE_BG)
+    ax.set_facecolor(PAGE_BG)
     sns.heatmap(
         prices,
         xticklabels=np.round(spot_range, 2),
@@ -163,10 +168,12 @@ def plot_heatmap(prices, spot_range, vol_range):
         annot_kws={"size": FONT_TICK - 1},
         ax=ax,
     )
-    ax.set_xlabel("Spot price ($)", fontsize=FONT_LABEL)
-    ax.set_ylabel("Volatility", fontsize=FONT_LABEL)
-    ax.tick_params(labelsize=FONT_TICK)
-    ax.collections[0].colorbar.ax.tick_params(labelsize=FONT_TICK)
+    ax.set_xlabel("Spot price ($)", color=TEXT, fontsize=FONT_LABEL)
+    ax.set_ylabel("Volatility", color=TEXT, fontsize=FONT_LABEL)
+    ax.tick_params(colors=TEXT, labelsize=FONT_TICK)
+    colorbar = ax.collections[0].colorbar
+    colorbar.ax.tick_params(colors=TEXT, labelsize=FONT_TICK)
+    colorbar.outline.set_visible(False)
     return fig
 
 def pin_legend_below(ax):
@@ -417,6 +424,64 @@ def greeks_table(bs_model):
     ).set_index("Greek")
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def load_expiries(symbol):
+    """Download the list of option expiry dates (remembered for 10 minutes)."""
+    return list_expiries(symbol)
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def load_chain(symbol, expiry):
+    """Download one option chain (remembered for 10 minutes)."""
+    return fetch_chain(symbol, expiry)
+
+
+def style_dark_axes(fig, ax, xlabel, ylabel):
+    """Give a chart the dark look and the shared fonts used across the app."""
+    fig.patch.set_facecolor(PAGE_BG)
+    ax.set_facecolor(PAGE_BG)
+    ax.set_xlabel(xlabel, color=TEXT, fontsize=FONT_LABEL)
+    ax.set_ylabel(ylabel, color=TEXT, fontsize=FONT_LABEL)
+    ax.tick_params(colors=TEXT, labelsize=FONT_TICK)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+    for side in ("left", "bottom"):
+        ax.spines[side].set_color(MUTED)
+    ax.grid(True, color=MUTED, alpha=0.15)
+
+
+def plot_smile(smile, forward, flat_vol):
+    """Implied volatility for each strike, against the single volatility Black-Scholes assumes."""
+    fig, ax = plt.subplots(figsize=FIG_SIZE)
+    for option_type, color, label in (
+        ("put", VIOLET, "Out-of-the-money puts"),
+        ("call", BLUE, "Out-of-the-money calls"),
+    ):
+        part = smile[smile["type"] == option_type]
+        ax.plot(part["strike"], part["implied_vol"] * 100, "o-", color=color,
+                markersize=4, linewidth=1.2, label=label)
+    ax.axhline(flat_vol * 100, color=TEXT, linestyle="--", linewidth=1.5,
+               label=f"One flat volatility: {flat_vol:.1%}")
+    ax.axvline(forward, color=MUTED, linestyle=":", linewidth=1)
+    ax.text(forward, 1.02, "Forward price", transform=ax.get_xaxis_transform(),
+            ha="center", va="bottom", color=MUTED, fontsize=FONT_TICK)
+    style_dark_axes(fig, ax, "Strike ($)", "Implied volatility (%)")
+    pin_legend_below(ax)
+    return fig
+
+
+def plot_price_errors(errors):
+    """How far a single flat volatility is from each market price."""
+    fig, ax = plt.subplots(figsize=FIG_SIZE)
+    strikes = errors["strike"].to_numpy()
+    width = np.diff(strikes).min() * 0.8 if len(strikes) > 1 else 1.0
+    colors = [GREEN if value >= 0 else ORANGE for value in errors["error"]]
+    ax.bar(strikes, errors["error"], width=width, color=colors)
+    ax.axhline(0, color=MUTED, linewidth=0.8)
+    style_dark_axes(fig, ax, "Strike ($)", "Flat-volatility price minus market price ($)")
+    return fig
+
+
 # ---------- Header ----------
 st.title("Options Lab")
 st.caption("Explore how Black-Scholes prices a European call and put.")
@@ -495,7 +560,7 @@ option_card(
 
 
 # ---------- Tabs ----------
-tab_scenarios, tab_greeks = st.tabs(["Scenarios", "Greeks"])
+tab_scenarios, tab_greeks, tab_market = st.tabs(["Scenarios", "Greeks", "Market data"])
 
 with tab_scenarios:
     view = st.radio(
@@ -645,6 +710,122 @@ with tab_greeks:
         st.markdown(f"**How to read {greek.lower()}**")
         st.write(GREEK_NOTES[greek])
         st.caption("The dots mark where your option is right now.")
+
+
+with tab_market:
+    st.write(
+        "Black-Scholes assumes one constant volatility for every strike. Real option prices "
+        "disagree. Here we work backwards from live option prices to the volatility each one "
+        "implies, and see how far a single flat volatility is from the market."
+    )
+
+    ticker_col, load_col = st.columns([3, 1], vertical_alignment="bottom")
+    symbol = ticker_col.text_input("Ticker", value="SPY").strip().upper()
+    if load_col.button("Load expiries"):
+        try:
+            dates = load_expiries(symbol)
+            st.session_state["market_expiries"] = {"symbol": symbol, "dates": dates}
+            if not dates:
+                st.error(f"No listed options found for {symbol}.")
+        except ImportError:
+            st.error("This tab needs the yfinance package. Install it with: pip install yfinance")
+        except Exception as error:  # yfinance is unofficial and can fail in many ways
+            st.error(f"Could not load option data for {symbol}: {error}")
+
+    expiries = st.session_state.get("market_expiries")
+    if expiries and expiries["dates"]:
+        today = date.today()
+        usable = [d for d in expiries["dates"] if (date.fromisoformat(d) - today).days >= 3]
+        if not usable:
+            st.warning("Every listed expiry is less than 3 days away, which is too close to use.")
+        else:
+            expiry_col, basis_col = st.columns(2)
+            # Start on the first expiry at least 30 days away, where quotes are usually richest.
+            default = next(
+                (i for i, d in enumerate(usable) if (date.fromisoformat(d) - today).days >= 30),
+                len(usable) - 1,
+            )
+            expiry = expiry_col.selectbox("Expiry", usable, index=default)
+            basis_label = basis_col.radio(
+                "Option price to use",
+                ["Bid/ask midpoint", "Last traded price"],
+                horizontal=True,
+                help="The midpoint is better, but Yahoo often shows no bids and asks when the "
+                "market is closed. Then use the last traded price.",
+            )
+            if st.button("Build smile"):
+                try:
+                    with st.spinner("Downloading the option chain..."):
+                        spot, calls, puts = load_chain(expiries["symbol"], expiry)
+                    days = (date.fromisoformat(expiry) - today).days
+                    smile, forward = smile_from_chain(
+                        calls, puts, spot, days / 365, interest_rate,
+                        "mid" if basis_label == "Bid/ask midpoint" else "last",
+                    )
+                    st.session_state["market_smile"] = {
+                        "symbol": expiries["symbol"], "expiry": expiry, "days": days,
+                        "rate": interest_rate, "spot": spot, "forward": forward,
+                        "smile": smile, "basis": basis_label,
+                        "downloaded": datetime.now().strftime("%Y-%m-%d %H:%M"),
+                    }
+                except ImportError:
+                    st.error("This tab needs the yfinance package. Install it with: pip install yfinance")
+                except Exception as error:
+                    st.error(f"Could not build the smile: {error}")
+
+    result = st.session_state.get("market_smile")
+    if result:
+        smile = result["smile"]
+        if len(smile) < 5:
+            st.warning(
+                f"Only {len(smile)} usable quotes were found, which is too few for a smile. "
+                "If the market is closed, try the last traded price, or pick another expiry."
+            )
+        else:
+            flat_vol = float(np.interp(result["forward"], smile["strike"], smile["implied_vol"]))
+            errors = flat_vol_price_errors(
+                smile, result["forward"], flat_vol, result["days"] / 365, result["rate"]
+            )
+
+            metric_cols = st.columns(4)
+            metric_cols[0].metric("Asset price", f"${result['spot']:,.2f}")
+            metric_cols[1].metric("Forward price", f"${result['forward']:,.2f}")
+            metric_cols[2].metric("Days to expiry", result["days"])
+            metric_cols[3].metric("At-the-money volatility", f"{flat_vol:.1%}")
+
+            smile_col, error_col = st.columns(2)
+            with smile_col:
+                st.subheader("Implied volatility by strike")
+                fig_smile = plot_smile(smile, result["forward"], flat_vol)
+                st.pyplot(fig_smile)
+                plt.close(fig_smile)
+            with error_col:
+                st.subheader("What one flat volatility gets wrong")
+                fig_errors = plot_price_errors(errors)
+                st.pyplot(fig_errors)
+                plt.close(fig_errors)
+
+            st.caption(
+                f"{result['symbol']}, expiry {result['expiry']}, downloaded {result['downloaded']}, "
+                f"using the {result['basis'].lower()}. The right chart prices every option with the "
+                "at-the-money volatility; green bars mean that model price is too high and orange "
+                "means too low."
+            )
+            st.download_button(
+                "Download this smile as CSV",
+                smile.to_csv(index=False),
+                file_name=f"smile_{result['symbol']}_{result['expiry']}.csv",
+                mime="text/csv",
+            )
+
+    st.caption(
+        "Implied volatility is the volatility that makes Black-Scholes match a market price, found "
+        "with a numerical solver. Only out-of-the-money options are used, and the forward price is "
+        "estimated from put-call parity, which also absorbs dividends. Equity and ETF options are "
+        "usually American-style, which Black-Scholes ignores, so treat the numbers as approximate. "
+        "The risk-free rate comes from the setup panel at the top. Yahoo Finance data can be "
+        "delayed or incomplete."
+    )
 
 
 # ---------- Footer ----------
