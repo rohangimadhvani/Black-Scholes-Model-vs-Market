@@ -495,110 +495,118 @@ option_card(
 
 
 # ---------- Tabs ----------
-tab_payoff, tab_heatmaps, tab_greeks = st.tabs(["Payoff", "Heatmaps", "Greeks"])
+tab_scenarios, tab_greeks = st.tabs(["Scenarios", "Greeks"])
 
-with tab_payoff:
-    show_profit = st.toggle("Show profit / loss (subtracts the price you paid today)")
-
-    y_limits = payoff_y_limits(bs_model)
-    left_col, right_col = st.columns(2)
-    with left_col:
-        st.subheader("Call option")
-        fig_call_payoff = plot_payoff("call", bs_model, show_profit, y_limits)
-        st.pyplot(fig_call_payoff)
-        plt.close(fig_call_payoff)
-    with right_col:
-        st.subheader("Put option")
-        fig_put_payoff = plot_payoff("put", bs_model, show_profit, y_limits)
-        st.pyplot(fig_put_payoff)
-        plt.close(fig_put_payoff)
-
-    st.caption(
-        "The solid line is what the option is worth on expiry day. The dashed line is what "
-        "the model says it is worth today, and the gap between them is time value. "
-        "(A deep in-the-money put can dip slightly below its expiry value, because the "
-        "strike you would receive is paid later and is worth less today.) "
-        "Profit / loss is per share and assumes you buy the option today at the price shown "
-        "in the card above and hold it to expiry, ignoring fees."
+with tab_scenarios:
+    view = st.radio(
+        "What do you want to see?",
+        ["Payoff at expiry", "Profit / loss over time", "Price by market conditions"],
+        horizontal=True,
     )
 
-    st.subheader("Profit / loss over time")
-    st.write(
-        "Buy the option today and see what you would make or lose later. Each cell is the "
-        "profit or loss per share if the asset is at that price (across) with that many days "
-        "left (down). The top row is today and the bottom row is expiry day."
-    )
-    pnl_left, pnl_right = st.columns(2)
-    with pnl_left:
-        st.markdown("**Call option**")
-        paid_call = st.number_input(
-            "Price paid per share (call)", min_value=0.0, value=round(bs_model.call_price, 2),
-            step=0.01, format="%g",
-        )
-        fig_pnl_call = plot_pnl_heatmap("call", bs_model, paid_call)
-        st.pyplot(fig_pnl_call)
-        plt.close(fig_pnl_call)
-    with pnl_right:
-        st.markdown("**Put option**")
-        paid_put = st.number_input(
-            "Price paid per share (put)", min_value=0.0, value=round(bs_model.put_price, 2),
-            step=0.01, format="%g",
-        )
-        fig_pnl_put = plot_pnl_heatmap("put", bs_model, paid_put)
-        st.pyplot(fig_pnl_put)
-        plt.close(fig_pnl_put)
-    st.caption(
-        "Green is profit and orange is loss. The price paid starts at today's model price, "
-        "and you can change it to what you actually paid. This keeps volatility and the "
-        "interest rate fixed at the values above, and ignores fees."
-    )
+    if view == "Payoff at expiry":
+        st.write("What is each option worth on expiry day, and how does that compare with today?")
+        show_profit = st.toggle("Show profit / loss (subtracts the price you paid today)")
 
-with tab_heatmaps:
-    st.write(
-        "Each cell shows the option price for one combination of spot price "
-        "(x-axis) and volatility (y-axis), with the strike held fixed."
-    )
-
-    range_cols = st.columns(4)
-    spot_min = range_cols[0].number_input(
-        "Min spot price", min_value=0.01, value=max(current_price * 0.8, 0.01),
-        step=0.01, format="%g",
-    )
-    spot_max = range_cols[1].number_input(
-        "Max spot price", min_value=0.01, value=current_price * 1.2,
-        step=0.01, format="%g",
-    )
-    vol_min = range_cols[2].number_input(
-        "Min volatility", min_value=0.01, value=max(volatility * 0.5, 0.01),
-        step=0.01, format="%g",
-    )
-    vol_max = range_cols[3].number_input(
-        "Max volatility", min_value=0.01, value=max(volatility * 1.5, 0.02),
-        step=0.01, format="%g",
-    )
-
-    if spot_min >= spot_max or vol_min >= vol_max:
-        st.error("Each minimum must be smaller than its maximum.")
-    else:
-        spot_range = np.linspace(spot_min, spot_max, 10)
-        vol_range = np.linspace(vol_min, vol_max, 10)
-        call_prices, put_prices = compute_price_grids(
-            time_to_maturity, strike, interest_rate, spot_range, vol_range
-        )
-
+        y_limits = payoff_y_limits(bs_model)
         left_col, right_col = st.columns(2)
-
         with left_col:
             st.subheader("Call option")
-            fig_call = plot_heatmap(call_prices, spot_range, vol_range)
-            st.pyplot(fig_call)
-            plt.close(fig_call)
-
+            fig_call_payoff = plot_payoff("call", bs_model, show_profit, y_limits)
+            st.pyplot(fig_call_payoff)
+            plt.close(fig_call_payoff)
         with right_col:
             st.subheader("Put option")
-            fig_put = plot_heatmap(put_prices, spot_range, vol_range)
-            st.pyplot(fig_put)
-            plt.close(fig_put)
+            fig_put_payoff = plot_payoff("put", bs_model, show_profit, y_limits)
+            st.pyplot(fig_put_payoff)
+            plt.close(fig_put_payoff)
+
+        st.caption(
+            "The solid line is what the option is worth on expiry day. The dashed line is what "
+            "the model says it is worth today, and the gap between them is time value. "
+            "(A deep in-the-money put can dip slightly below its expiry value, because the "
+            "strike you would receive is paid later and is worth less today.) "
+            "Profit / loss is per share and assumes you buy the option today at the price shown "
+            "in the card above and hold it to expiry, ignoring fees."
+        )
+
+    elif view == "Profit / loss over time":
+        st.write(
+            "Buy the option today and see what you would make or lose later. Each cell is the "
+            "profit or loss per share if the asset is at that price (across) with that many days "
+            "left (down). The top row is today and the bottom row is expiry day."
+        )
+        pnl_left, pnl_right = st.columns(2)
+        with pnl_left:
+            st.markdown("**Call option**")
+            paid_call = st.number_input(
+                "Price paid per share (call)", min_value=0.0, value=round(bs_model.call_price, 2),
+                step=0.01, format="%g",
+            )
+            fig_pnl_call = plot_pnl_heatmap("call", bs_model, paid_call)
+            st.pyplot(fig_pnl_call)
+            plt.close(fig_pnl_call)
+        with pnl_right:
+            st.markdown("**Put option**")
+            paid_put = st.number_input(
+                "Price paid per share (put)", min_value=0.0, value=round(bs_model.put_price, 2),
+                step=0.01, format="%g",
+            )
+            fig_pnl_put = plot_pnl_heatmap("put", bs_model, paid_put)
+            st.pyplot(fig_pnl_put)
+            plt.close(fig_pnl_put)
+        st.caption(
+            "Green is profit and orange is loss. The price paid starts at today's model price, "
+            "and you can change it to what you actually paid. This keeps volatility and the "
+            "interest rate fixed at the values above, and ignores fees."
+        )
+
+    else:
+        st.write(
+            "Each cell shows the option price for one combination of spot price "
+            "(x-axis) and volatility (y-axis), with the strike held fixed."
+        )
+
+        range_cols = st.columns(4)
+        spot_min = range_cols[0].number_input(
+            "Min spot price", min_value=0.01, value=max(current_price * 0.8, 0.01),
+            step=0.01, format="%g",
+        )
+        spot_max = range_cols[1].number_input(
+            "Max spot price", min_value=0.01, value=current_price * 1.2,
+            step=0.01, format="%g",
+        )
+        vol_min = range_cols[2].number_input(
+            "Min volatility", min_value=0.01, value=max(volatility * 0.5, 0.01),
+            step=0.01, format="%g",
+        )
+        vol_max = range_cols[3].number_input(
+            "Max volatility", min_value=0.01, value=max(volatility * 1.5, 0.02),
+            step=0.01, format="%g",
+        )
+
+        if spot_min >= spot_max or vol_min >= vol_max:
+            st.error("Each minimum must be smaller than its maximum.")
+        else:
+            spot_range = np.linspace(spot_min, spot_max, 10)
+            vol_range = np.linspace(vol_min, vol_max, 10)
+            call_prices, put_prices = compute_price_grids(
+                time_to_maturity, strike, interest_rate, spot_range, vol_range
+            )
+
+            left_col, right_col = st.columns(2)
+
+            with left_col:
+                st.subheader("Call option")
+                fig_call = plot_heatmap(call_prices, spot_range, vol_range)
+                st.pyplot(fig_call)
+                plt.close(fig_call)
+
+            with right_col:
+                st.subheader("Put option")
+                fig_put = plot_heatmap(put_prices, spot_range, vol_range)
+                st.pyplot(fig_put)
+                plt.close(fig_put)
 
 with tab_greeks:
     st.write(
