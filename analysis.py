@@ -105,13 +105,42 @@ def implied_forward(calls, puts, time_to_maturity, interest_rate):
     return float(estimates.mean())
 
 
-def smile_from_chain(calls, puts, spot, time_to_maturity, interest_rate, price_basis="mid"):
+def find_outliers(values, half_window=3, min_gap=0.03, mad_multiplier=3.0):
+    """Flag points that sit far from their neighbours (a rolling-median, or Hampel, filter).
+
+    For each point, look at up to `half_window` points on each side, leaving the point itself
+    out. The point is flagged when it differs from the median of those neighbours by more than
+    `min_gap` AND by more than `mad_multiplier` typical deviations (the median absolute
+    deviation, scaled so it matches a standard deviation for normal data). The `min_gap` floor
+    stops tiny wiggles from being flagged in very smooth stretches. Returns a True/False array.
+    """
+    values = np.asarray(values, dtype=float)
+    flagged = np.zeros(len(values), dtype=bool)
+    for i in range(len(values)):
+        start = max(0, i - half_window)
+        neighbours = np.delete(values[start:i + half_window + 1], i - start)
+        if len(neighbours) < 3:
+            continue
+        centre = np.median(neighbours)
+        spread = 1.4826 * np.median(np.abs(neighbours - centre))
+        if abs(values[i] - centre) > max(min_gap, mad_multiplier * spread):
+            flagged[i] = True
+    return flagged
+
+
+def smile_from_chain(calls, puts, spot, time_to_maturity, interest_rate, price_basis="mid",
+                     min_price=0.10):
     """Turn raw option chains into an implied-volatility smile.
 
     Uses out-of-the-money options only: puts below the forward price and calls above it.
     They are the most actively quoted, and they are least affected by the early-exercise
     feature of US-style options. Returns (smile, forward), where `smile` has one row per
-    strike with its option type, price and implied volatility.
+    strike with its option type, price, implied volatility and an `outlier` flag.
+
+    Options priced below `min_price` are dropped: prices move in steps of a cent, so a
+    one-cent rounding error is a huge relative error there and the implied volatility is
+    mostly noise. Points that sit far from their neighbours (often stale quotes) are kept
+    but flagged, so the caller can show or hide them.
     """
     calls = clean_quotes(calls, price_basis)
     puts = clean_quotes(puts, price_basis)
@@ -138,7 +167,10 @@ def smile_from_chain(calls, puts, spot, time_to_maturity, interest_rate, price_b
                  "price": row["price"], "implied_vol": volatility}
             )
     smile = pd.DataFrame(rows, columns=["strike", "type", "price", "implied_vol"])
-    return smile.dropna().sort_values("strike").reset_index(drop=True), forward
+    smile = smile.dropna()
+    smile = smile[smile["price"] >= min_price].sort_values("strike").reset_index(drop=True)
+    smile["outlier"] = find_outliers(smile["implied_vol"].to_numpy())
+    return smile, forward
 
 
 def flat_vol_price_errors(smile, forward, flat_vol, time_to_maturity, interest_rate):

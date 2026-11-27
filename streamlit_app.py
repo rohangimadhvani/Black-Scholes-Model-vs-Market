@@ -457,9 +457,14 @@ def plot_smile(smile, forward, flat_vol):
         ("put", VIOLET, "Out-of-the-money puts"),
         ("call", BLUE, "Out-of-the-money calls"),
     ):
-        part = smile[smile["type"] == option_type]
+        part = smile[(smile["type"] == option_type) & ~smile["outlier"]]
         ax.plot(part["strike"], part["implied_vol"] * 100, "o-", color=color,
                 markersize=4, linewidth=1.2, label=label)
+    removed = smile[smile["outlier"]]
+    if len(removed) > 0:
+        ax.plot(removed["strike"], removed["implied_vol"] * 100, "x", color=ORANGE,
+                markersize=7, markeredgewidth=1.5, linestyle="none",
+                label="Removed as outliers")
     ax.axhline(flat_vol * 100, color=TEXT, linestyle="--", linewidth=1.5,
                label=f"One flat volatility: {flat_vol:.1%}")
     ax.axvline(forward, color=MUTED, linestyle=":", linewidth=1)
@@ -775,7 +780,8 @@ with tab_market:
 
     result = st.session_state.get("market_smile")
     if result:
-        smile = result["smile"]
+        all_points = result["smile"]
+        smile = all_points[~all_points["outlier"]].reset_index(drop=True)  # outliers set aside
         if len(smile) < 5:
             st.warning(
                 f"Only {len(smile)} usable quotes were found, which is too few for a smile. "
@@ -796,7 +802,7 @@ with tab_market:
             smile_col, error_col = st.columns(2)
             with smile_col:
                 st.subheader("Implied volatility by strike")
-                fig_smile = plot_smile(smile, result["forward"], flat_vol)
+                fig_smile = plot_smile(all_points, result["forward"], flat_vol)
                 st.pyplot(fig_smile)
                 plt.close(fig_smile)
             with error_col:
@@ -807,13 +813,16 @@ with tab_market:
 
             st.caption(
                 f"{result['symbol']}, expiry {result['expiry']}, downloaded {result['downloaded']}, "
-                f"using the {result['basis'].lower()}. The right chart prices every option with the "
+                f"using the {result['basis'].lower()}. Options priced under \\$0.10 are left out "
+                f"(a one-cent price error would swamp their volatility), and "
+                f"{int(all_points['outlier'].sum())} quote(s) far from their neighbours were set aside "
+                "(orange crosses on the left chart). The right chart prices every option with the "
                 "at-the-money volatility; green bars mean that model price is too high and orange "
                 "means too low."
             )
             st.download_button(
                 "Download this smile as CSV",
-                smile.to_csv(index=False),
+                all_points.to_csv(index=False),
                 file_name=f"smile_{result['symbol']}_{result['expiry']}.csv",
                 mime="text/csv",
             )

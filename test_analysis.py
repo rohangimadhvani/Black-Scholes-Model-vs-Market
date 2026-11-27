@@ -2,11 +2,14 @@
 
 Run with:  python3 test_analysis.py     (or: pytest, if you have it installed)
 """
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
 from analysis import (
     clean_quotes,
+    find_outliers,
     flat_vol_price_errors,
     implied_forward,
     implied_volatility,
@@ -151,6 +154,61 @@ def test_last_price_mode_uses_traded_contracts_only():
     calls.loc[0, "volume"] = 0.0         # this one never traded
     assert len(clean_quotes(calls, "mid")) == 0
     assert len(clean_quotes(calls, "last")) == len(calls) - 1
+
+
+def test_cheap_options_are_dropped_from_the_smile():
+    calls, puts, _ = fake_chain()
+    smile, _ = smile_from_chain(calls, puts, 100.0, 0.5, 0.04)
+    assert smile["price"].min() >= 0.10
+    # a lower floor keeps more strikes, so the floor is really doing the filtering
+    wider, _ = smile_from_chain(calls, puts, 100.0, 0.5, 0.04, min_price=0.0)
+    assert len(wider) > len(smile)
+
+
+def test_a_smooth_smile_has_no_outliers():
+    def skew(strike, forward):
+        return 0.20 + 0.25 * (1 - strike / forward) ** 2 + 0.10 * max(1 - strike / forward, 0)
+
+    calls, puts, _ = fake_chain(volatility_at=skew)
+    smile, _ = smile_from_chain(calls, puts, 100.0, 0.5, 0.04)
+    assert not smile["outlier"].any()
+
+
+def test_one_stale_price_is_flagged_and_nothing_else():
+    calls, puts, forward = fake_chain()
+    stale = puts[puts["strike"] == 85.0].index[0]
+    for column in ("bid", "ask", "lastPrice"):
+        puts.loc[stale, column] *= 3          # one put quoted at three times its fair price
+    smile, _ = smile_from_chain(calls, puts, 100.0, 0.5, 0.04)
+    flagged = smile[smile["outlier"]]
+    assert list(flagged["strike"]) == [85.0]
+
+
+def test_find_outliers_ignores_a_steady_slope_but_catches_a_spike():
+    slope = np.linspace(0.40, 0.20, 30)       # a steep but perfectly regular smile
+    assert not find_outliers(slope).any()
+    spiky = slope.copy()
+    spiky[10] += 0.15
+    assert list(np.flatnonzero(find_outliers(spiky))) == [10]
+
+
+def test_find_outliers_works_at_the_edges_of_the_data():
+    values = np.linspace(0.40, 0.20, 30)
+    values[0] += 0.2
+    assert find_outliers(values)[0]
+
+
+def test_real_spy_snapshot_flags_the_known_stale_quotes():
+    """Regression test on a real SPY chain (expiry 2026-11-30) saved in data/."""
+    path = Path(__file__).parent / "data" / "smile_SPY_2026-11-30.csv"
+    if not path.exists():
+        return
+    real = pd.read_csv(path)
+    real = real[real["price"] >= 0.10].sort_values("strike").reset_index(drop=True)
+    flagged = set(real.loc[find_outliers(real["implied_vol"].to_numpy()), "strike"])
+    # The 587 and 614 puts were quoted near $1.40 while their neighbours were $0.05 to $0.15.
+    assert {587.0, 614.0} <= flagged
+    assert len(flagged) <= 5                   # the genuine skew must not be flagged away
 
 
 def test_flat_volatility_has_no_pricing_errors_but_a_skew_does():
