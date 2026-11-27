@@ -1,6 +1,7 @@
 """Options Lab: a Streamlit dashboard for Black-Scholes prices, Greeks and heatmaps."""
 
 from datetime import date, datetime
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,6 +13,7 @@ from matplotlib.colors import LinearSegmentedColormap
 from analysis import flat_vol_price_errors, pnl_grid, smile_from_chain
 from blackscholes import BlackScholes
 from market_data import fetch_chain, list_expiries
+from snapshot import snapshot_from_csv, snapshot_to_csv
 
 
 # ---------- Page setup ----------
@@ -776,7 +778,26 @@ with tab_market:
                 except ImportError:
                     st.error("This tab needs the yfinance package. Install it with: pip install yfinance")
                 except Exception as error:
-                    st.error(f"Could not build the smile: {error}")
+                    st.error(f"Could not build the smile: {error}. You can load a saved snapshot below instead.")
+
+    with st.expander("No live data? Load a saved snapshot"):
+        st.write(
+            "A snapshot is a smile you downloaded earlier, with its date, prices and interest "
+            "rate stored in the file. It works offline, after the market has closed, and if "
+            "Yahoo Finance is unavailable."
+        )
+        example = Path(__file__).parent / "data" / "snapshot_SPY_2026-12-31.csv"
+        example_col, upload_col = st.columns(2)
+        with example_col:
+            if example.exists() and st.button("Load the bundled SPY example"):
+                st.session_state["market_smile"] = snapshot_from_csv(example)
+        with upload_col:
+            uploaded = st.file_uploader("Or choose a snapshot CSV", type="csv")
+            if uploaded is not None and st.button("Load this file"):
+                try:
+                    st.session_state["market_smile"] = snapshot_from_csv(uploaded)
+                except ValueError as error:
+                    st.error(str(error))
 
     result = st.session_state.get("market_smile")
     if result:
@@ -798,6 +819,14 @@ with tab_market:
             metric_cols[1].metric("Forward price", f"${result['forward']:,.2f}")
             metric_cols[2].metric("Days to expiry", result["days"])
             metric_cols[3].metric("At-the-money volatility", f"{flat_vol:.1%}")
+
+            if result["basis"] == "Last traded price":
+                st.warning(
+                    "These use last traded prices, which come from different moments of the day, "
+                    "so neighbouring strikes can disagree and the chart is noisier. The forward "
+                    "price and at-the-money volatility shift too. When the market is open, the "
+                    "bid/ask midpoint is cleaner."
+                )
 
             smile_col, error_col = st.columns(2)
             with smile_col:
@@ -821,9 +850,9 @@ with tab_market:
                 "means too low."
             )
             st.download_button(
-                "Download this smile as CSV",
-                all_points.to_csv(index=False),
-                file_name=f"smile_{result['symbol']}_{result['expiry']}.csv",
+                "Download this snapshot as CSV",
+                snapshot_to_csv(result),
+                file_name=f"snapshot_{result['symbol']}_{result['expiry']}.csv",
                 mime="text/csv",
             )
 
