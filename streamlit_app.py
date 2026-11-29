@@ -18,9 +18,18 @@ from snapshot import snapshot_from_csv, snapshot_to_csv
 
 
 # ---------- Page setup ----------
+def load_page_icon():
+    """The browser-tab icon: a small skew curve over a flat-volatility line (assets/favicon.png)."""
+    try:
+        from PIL import Image  # installed together with Streamlit
+        return Image.open(Path(__file__).parent / "assets" / "favicon.png")
+    except Exception:
+        return ":material/show_chart:"  # a plain chart icon if the file is missing
+
+
 st.set_page_config(
     page_title="Black-Scholes Model vs Market",
-    page_icon="📊",
+    page_icon=load_page_icon(),
     layout="wide",
     initial_sidebar_state="collapsed",
 )

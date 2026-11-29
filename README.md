@@ -78,4 +78,4 @@ The price-heatmap idea started from [Prudhvi Reddy Muppala's Black-Scholes app](
 
 ## Author
 
-Rohangi Madhvani, [LinkedIn](https://www.linkedin.com/in/rohangimadhvani/)
+I'm Rohangi Madhvani, an Indiana University graduate with a BS in Finance, a BS in Informatics, and a minor in Psychology. I'm interested in where the quantitative, behavioral and market perspectives on finance overlap, and I built this project to teach myself how options are priced and to see how well the textbook model holds up against real market prices. [LinkedIn](https://www.linkedin.com/in/rohangimadhvani/)
