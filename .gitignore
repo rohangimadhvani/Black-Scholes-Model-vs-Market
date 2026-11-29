@@ -2,4 +2,3 @@ venv/
 __pycache__/
 .streamlit/secrets.toml
 .DS_Store
-.streamlit/secrets.toml
