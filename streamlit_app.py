@@ -524,10 +524,11 @@ with title_col:
     st.title("Options Lab")
     st.caption(
         "Explore how Black-Scholes prices a European call and put. The model assumes no "
-        "dividends and a constant volatility and interest rate; open How to use for details."
+        "dividends and a constant volatility and interest rate; open How to use for details. "
+        "For learning only, not financial advice."
     )
 with help_col:
-    if st.button("How to use", width="stretch"):
+    if st.button("How to use", icon=":material/help:", type="primary", width="stretch"):
         show_help()
 
 
@@ -905,6 +906,10 @@ with tab_market:
 
 # ---------- Footer ----------
 st.markdown("---")
+st.caption(
+    "Options Lab is a learning project. Nothing here is financial advice, and Black-Scholes "
+    "prices are model outputs, not recommendations to trade."
+)
 linkedin_url = "https://www.linkedin.com/in/rohangimadhvani/"
 st.markdown(
     f'<a href="{linkedin_url}" target="_blank" style="text-decoration: none; color: inherit;">'
