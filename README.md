@@ -4,7 +4,7 @@
 
 An interactive Black-Scholes dashboard built with Streamlit. It prices European options, shows how the price and the Greeks respond to each input, and tests the model's central assumption against real market data.
 
-**Live app:** _link added after deployment_
+**Live app:** [black-scholes-model-vs-market.streamlit.app](https://black-scholes-model-vs-market.streamlit.app/)
 
 ![Black-Scholes Model vs Market: landing page](docs/landing.png)
 
