@@ -490,8 +490,45 @@ def plot_price_errors(errors):
 
 
 # ---------- Header ----------
-st.title("Options Lab")
-st.caption("Explore how Black-Scholes prices a European call and put.")
+@st.dialog("How to use Options Lab", width="large")
+def show_help():
+    """A pop-up with a quick tour of the app and the assumptions behind the model."""
+    st.markdown("#### Quick tour")
+    st.markdown(
+        "1. **Option setup:** enter the asset price, strike, time to expiry, volatility and "
+        "interest rate, or click a quick scenario. The call and put prices appear straight away.\n"
+        "2. **Scenarios:** see the payoff at expiry, how your profit or loss changes as time "
+        "passes, and how the price changes with the asset price and volatility.\n"
+        "3. **Greeks:** see how sensitive the price is to each input, with a chart for each Greek.\n"
+        "4. **Market data:** download a real option chain (or load a saved snapshot), work out "
+        "the volatility each market price implies, and compare it with the single volatility "
+        "Black-Scholes assumes."
+    )
+    st.markdown("#### What the model assumes")
+    st.markdown(
+        "- The option is **European**: it can only be exercised at expiry. Most US stock and ETF "
+        "options, including SPY, are American-style, so on the Market data tab the numbers are "
+        "approximate.\n"
+        "- The asset pays **no dividends**. On the Market data tab, dividends are absorbed into "
+        "the forward price, which is estimated from put-call parity.\n"
+        "- **Volatility is constant** until expiry. Real markets disagree, which is exactly "
+        "what the volatility smile on the Market data tab shows.\n"
+        "- The **interest rate is constant**, and the asset price moves randomly with no jumps "
+        "and no trading costs."
+    )
+    st.caption("This is a learning project, not financial advice.")
+
+
+title_col, help_col = st.columns([5, 1], vertical_alignment="center")
+with title_col:
+    st.title("Options Lab")
+    st.caption(
+        "Explore how Black-Scholes prices a European call and put. The model assumes no "
+        "dividends and a constant volatility and interest rate; open How to use for details."
+    )
+with help_col:
+    if st.button("How to use", width="stretch"):
+        show_help()
 
 
 # ---------- Option setup (inputs) ----------
