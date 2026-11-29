@@ -1,10 +1,10 @@
-# Options Lab
+# Black-Scholes Model vs Market
+
+*Does constant volatility hold up in real option prices?*
 
 An interactive Black-Scholes dashboard built with Streamlit. It prices European options, shows how the price and the Greeks respond to each input, and tests the model's central assumption against real market data.
 
 **Live app:** _link added after deployment_
-
-![Market data tab: the volatility smile for SPY](docs/market-data.png)
 
 ## What it does
 
@@ -12,11 +12,13 @@ An interactive Black-Scholes dashboard built with Streamlit. It prices European 
 - the payoff at expiry, and your profit or loss as time passes;
 - price heatmaps across asset prices and volatilities.
 
+![Scenarios tab: payoff at expiry for a call and a put, with today's value dashed](docs/scenarios.png)
+
 **Greeks.** Delta, gamma, vega, theta and rho in a table, with a chart and a plain-English note for each.
 
 **Market data.** Downloads a real option chain (via Yahoo Finance), works backwards to the volatility each market price implies, and compares it with the single flat volatility Black-Scholes assumes. A saved SPY snapshot is included, so this tab also works offline.
 
-![Scenarios tab](docs/scenarios.png)
+![Market data tab: SPY implied volatility by strike, and the price errors from using one flat volatility](docs/market-data.png)
 
 ## Main finding
 
@@ -24,7 +26,7 @@ Black-Scholes assumes one constant volatility. On a real SPY option chain, the i
 
 ## Run it locally
 
-Requires Python 3.10 or newer.
+Developed and tested on Python 3.12.
 
 ```bash
 python3 -m venv venv
@@ -56,6 +58,7 @@ The tests check:
 | `market_data.py` | Downloads option chains from Yahoo Finance |
 | `snapshot.py` | Saves and loads a smile snapshot as one CSV file |
 | `streamlit_app.py` | The dashboard |
+| `scenarios.py` | The example options shared by the tests |
 | `data/` | A saved SPY snapshot, and an older raw run used in a regression test |
 | `test_*.py` | Tests |
 
@@ -68,6 +71,10 @@ The tests check:
 - **The interest rate is entered by hand** (default 5%).
 
 This is a learning project, not financial advice.
+
+## Background
+
+The price-heatmap idea started from [Prudhvi Reddy Muppala's Black-Scholes app](https://github.com/prudhvi-reddy-m/BlackScholes); the pricing code, Greeks, scenario views, market-data analysis, tests and findings were added on top.
 
 ## Author
 

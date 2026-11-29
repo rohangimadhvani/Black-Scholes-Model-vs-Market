@@ -1,4 +1,5 @@
-"""Options Lab: a Streamlit dashboard for Black-Scholes prices, Greeks and heatmaps."""
+"""Black-Scholes Model vs Market: a Streamlit dashboard that prices options with Black-Scholes
+and tests the model against real option prices."""
 
 from datetime import date, datetime
 from pathlib import Path
@@ -18,7 +19,7 @@ from snapshot import snapshot_from_csv, snapshot_to_csv
 
 # ---------- Page setup ----------
 st.set_page_config(
-    page_title="Options Lab",
+    page_title="Black-Scholes Model vs Market",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -490,7 +491,7 @@ def plot_price_errors(errors):
 
 
 # ---------- Header ----------
-@st.dialog("How to use Options Lab", width="large")
+@st.dialog("How to use this app", width="large")
 def show_help():
     """A pop-up with a quick tour of the app and the assumptions behind the model."""
     st.markdown("#### Quick tour")
@@ -521,9 +522,10 @@ def show_help():
 
 title_col, help_col = st.columns([5, 1], vertical_alignment="center")
 with title_col:
-    st.title("Options Lab")
+    st.title("Black-Scholes Model vs Market")
     st.caption(
-        "Explore how Black-Scholes prices a European call and put. The model assumes no "
+        "Does constant volatility hold up in real option prices? Explore how Black-Scholes "
+        "prices a European call and put, then test it against market data. The model assumes no "
         "dividends and a constant volatility and interest rate; open How to use for details. "
         "For learning only, not financial advice."
     )
@@ -907,7 +909,7 @@ with tab_market:
 # ---------- Footer ----------
 st.markdown("---")
 st.caption(
-    "Options Lab is a learning project. Nothing here is financial advice, and Black-Scholes "
+    "This is a learning project. Nothing here is financial advice, and Black-Scholes "
     "prices are model outputs, not recommendations to trade."
 )
 linkedin_url = "https://www.linkedin.com/in/rohangimadhvani/"
