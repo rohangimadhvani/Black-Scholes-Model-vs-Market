@@ -38,7 +38,7 @@ streamlit run streamlit_app.py
 ## Tests
 
 ```bash
-pip install pytest
+pip install -r requirements-dev.txt
 python3 -m pytest -q
 ```
 
@@ -61,6 +61,7 @@ The tests check:
 | `scenarios.py` | The example options shared by the tests |
 | `data/` | A saved SPY snapshot, and an older raw run used in a regression test |
 | `test_*.py` | Tests |
+| `requirements-dev.txt` | Adds pytest for running the tests |
 
 ## Limitations
 

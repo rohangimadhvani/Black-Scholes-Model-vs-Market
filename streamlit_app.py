@@ -921,11 +921,4 @@ st.caption(
     "This is a learning project. Nothing here is financial advice, and Black-Scholes "
     "prices are model outputs, not recommendations to trade."
 )
-linkedin_url = "https://www.linkedin.com/in/rohangimadhvani/"
-st.markdown(
-    f'<a href="{linkedin_url}" target="_blank" style="text-decoration: none; color: inherit;">'
-    '<img src="https://cdn-icons-png.flaticon.com/512/174/174857.png" width="25" height="25" '
-    'style="vertical-align: middle; margin-right: 10px;">'
-    'Created by Rohangi Madhvani</a>',
-    unsafe_allow_html=True,
-)
+st.markdown("Created by Rohangi Madhvani · [LinkedIn](https://www.linkedin.com/in/rohangimadhvani/)")

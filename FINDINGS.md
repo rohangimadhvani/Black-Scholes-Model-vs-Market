@@ -26,7 +26,7 @@
 | 105% (about $765) | 15.4% |
 | 110% (about $802) | 14.7% |
 
-![Implied volatility of SPY options by strike, falling from about 64% at low strikes to about 14.5% at high strikes, against a flat dashed line at 20.1%](docs/findings-smile.png)
+![Implied volatility of SPY options by strike, falling from about 64% at low strikes to about 14-15% at high strikes, against a flat dashed line at 20.1%](docs/findings-smile.png)
 
 If constant volatility held, this would be a flat line. Instead, low-strike puts (the ones that pay out if SPY falls sharply) are priced with far higher volatility than high-strike calls. The curve is smooth, and the put and call sides meet at the forward price with almost no gap (20.2% against 20.1%).
 
@@ -42,7 +42,7 @@ Pricing everything at one flat 20.1% volatility gives these errors, in dollars p
 
 ## Finding 3: the forward price reveals a dividend
 
-The forward price is $728.81, against a spot of $728.32. Earning only the 5% interest rate would put it near $731.5, about $2.7 higher (about $2.3 at a 4.36% rate). That gap is roughly the size of one quarterly SPY dividend (recent ones were about $1.80 to $2.00 per share), and SPY's December ex-dividend date usually falls in the third week of the month, inside this option's life. I have not confirmed the 2026 date. This is why the forward is estimated from the market and not taken from spot and interest alone: a model with no dividends and the spot price would shift the whole curve.
+The forward price is $728.81, against a spot of $728.32. Earning only the 5% interest rate would put it near $731.5, about $2.7 higher (about $2.3 at a 4.36% rate). That gap is a little larger than one quarterly SPY dividend (the last four were $1.80 to $1.99 per share, per Yahoo Finance), and the December ex-dividend date has fallen on the third Friday of the month (19 December in 2025, so likely 18 December 2026, which I have not confirmed), inside this option's life. The remainder could come from the early-exercise premium of American puts and from the rate and price noise in the estimate. This is why the forward is estimated from the market and not taken from spot and interest alone: a model with no dividends and the spot price would shift the whole curve.
 
 ## How to read this, and its limits
 
