@@ -1,6 +1,7 @@
 """Black-Scholes Model vs Market: a Streamlit dashboard that prices options with Black-Scholes
 and tests the model against real option prices."""
 
+import base64
 from datetime import date, datetime
 from pathlib import Path
 
@@ -566,7 +567,7 @@ with st.expander("Option setup", expanded=True):
     )
 
     st.caption("Quick scenarios")
-    preset_cols = st.columns(len(PRESETS) + 1)
+    preset_cols = st.columns(len(PRESETS))
     for col, (name, values) in zip(preset_cols, PRESETS.items()):
         is_active = all(st.session_state[key] == value for key, value in values.items())
         col.button(
@@ -576,13 +577,12 @@ with st.expander("Option setup", expanded=True):
             width="stretch",
             type="primary" if is_active else "secondary",
         )
-    preset_cols[-1].button(
-        "Reset inputs",
+    st.button(
+        "Reset inputs to defaults",
         icon=":material/restart_alt:",
         help="Put all five inputs back to their starting values.",
         on_click=apply_preset,
         args=(DEFAULTS,),
-        width="stretch",
     )
 
 # ---------- Input warnings ----------
@@ -929,4 +929,16 @@ st.caption(
     "This is a learning project. Nothing here is financial advice, and Black-Scholes "
     "prices are model outputs, not recommendations to trade."
 )
-st.markdown("Created by Rohangi Madhvani · [LinkedIn](https://www.linkedin.com/in/rohangimadhvani/)")
+LINKEDIN_URL = "https://www.linkedin.com/in/rohangimadhvani/"
+linkedin_icon = Path(__file__).parent / "assets" / "linkedin.png"
+if linkedin_icon.exists():
+    icon_data = base64.b64encode(linkedin_icon.read_bytes()).decode()
+    st.markdown(
+        f'<a href="{LINKEDIN_URL}" target="_blank" style="text-decoration: none; color: inherit;">'
+        f'<img src="data:image/png;base64,{icon_data}" width="22" height="22" '
+        'style="vertical-align: middle; margin-right: 10px;">'
+        "Created by Rohangi Madhvani</a>",
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(f"Created by Rohangi Madhvani · [LinkedIn]({LINKEDIN_URL})")
