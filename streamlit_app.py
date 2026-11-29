@@ -566,7 +566,7 @@ with st.expander("Option setup", expanded=True):
     )
 
     st.caption("Quick scenarios")
-    preset_cols = st.columns(len(PRESETS))
+    preset_cols = st.columns(len(PRESETS) + 1)
     for col, (name, values) in zip(preset_cols, PRESETS.items()):
         is_active = all(st.session_state[key] == value for key, value in values.items())
         col.button(
@@ -576,6 +576,14 @@ with st.expander("Option setup", expanded=True):
             width="stretch",
             type="primary" if is_active else "secondary",
         )
+    preset_cols[-1].button(
+        "Reset inputs",
+        icon=":material/restart_alt:",
+        help="Put all five inputs back to their starting values.",
+        on_click=apply_preset,
+        args=(DEFAULTS,),
+        width="stretch",
+    )
 
 # ---------- Input warnings ----------
 for message in input_warnings(time_to_maturity, volatility, interest_rate):

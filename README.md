@@ -6,6 +6,8 @@ An interactive Black-Scholes dashboard built with Streamlit. It prices European 
 
 **Live app:** _link added after deployment_
 
+![Black-Scholes Model vs Market: landing page](docs/landing.png)
+
 ## What it does
 
 **Scenarios.** Enter an option (asset price, strike, time to expiry, volatility, interest rate) and see:
