@@ -26,6 +26,8 @@
 | 105% (about $765) | 15.4% |
 | 110% (about $802) | 14.7% |
 
+![Implied volatility of SPY options by strike, falling from about 64% at low strikes to about 14.5% at high strikes, against a flat dashed line at 20.1%](docs/findings-smile.png)
+
 If constant volatility held, this would be a flat line. Instead, low-strike puts (the ones that pay out if SPY falls sharply) are priced with far higher volatility than high-strike calls. The curve is smooth, and the put and call sides meet at the forward price with almost no gap (20.2% against 20.1%).
 
 ## Finding 2: what ignoring the skew costs
@@ -34,7 +36,9 @@ Pricing everything at one flat 20.1% volatility gives these errors, in dollars p
 
 - The 675 put trades at **$5.10**. The flat-volatility model says **$1.93**: the market pays about 2.6 times as much.
 - The 770 call trades at **$1.74**. The flat-volatility model says **$4.26**: the model is about 2.4 times too high.
-- The largest errors are **-$3.17** (679 put) and **+$2.66** (763 call). At the money the error is zero by construction.
+- The largest errors are **-$3.18** (679 put) and **+$2.66** (763 call). At the money the error is zero by construction.
+
+![Bar chart of flat-volatility price minus market price for each SPY option: negative for puts, up to -$3.18, and positive for calls, up to +$2.66](docs/findings-errors.png)
 
 ## Finding 3: the forward price reveals a dividend
 
